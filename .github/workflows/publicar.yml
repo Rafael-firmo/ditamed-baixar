@@ -1,0 +1,21 @@
+# Junta os pedaços enviados no ramo "envio-*", confere e publica em Releases.
+name: Publicar instalador
+on:
+  push:
+    branches: ['envio-*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Juntar, conferir e publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          version=$(cat versao.txt); file=$(cat arquivo.txt)
+          cat pedacos/* > "$file"
+          sha256sum -c sha256.txt
+          gh release view "$version" >/dev/null 2>&1 || gh release create "$version" --target main --title "DitaMed $version" --notes "Baixe pela página oficial: https://ditamed-licencas.ditamed.workers.dev/baixar"
+          gh release upload "$version" "$file" --clobber
+          git push origin --delete "${{ github.ref_name }}"
