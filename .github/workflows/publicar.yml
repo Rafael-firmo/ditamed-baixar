@@ -18,4 +18,8 @@ jobs:
           sha256sum -c sha256.txt
           gh release view "$version" >/dev/null 2>&1 || gh release create "$version" --target main --title "DitaMed $version" --notes "Baixe pela página oficial: https://ditamed-licencas.ditamed.workers.dev/baixar"
           gh release upload "$version" "$file" --clobber
+          # com os dois instaladores no ar, tira as versões antigas
+          if [ "$(gh release view "$version" --json assets --jq '.assets | length')" = 2 ]; then
+            for old in $(gh release list --json tagName --jq '.[].tagName' | grep -vx "$version"); do gh release delete "$old" --cleanup-tag -y; done
+          fi
           git push origin --delete "${{ github.ref_name }}"
